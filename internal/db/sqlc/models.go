@@ -5,45 +5,42 @@
 package sqlc
 
 import (
-	"encoding/json"
-	"time"
-
-	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type AdminUser struct {
-	ID           uuid.UUID
+	ID           pgtype.UUID
 	Email        string
 	PasswordHash string
-	CreatedAt    time.Time
+	CreatedAt    pgtype.Timestamptz
 }
 
 type CartItem struct {
-	ID        uuid.UUID
-	SessionID uuid.UUID
-	ProductID uuid.UUID
+	ID        pgtype.UUID
+	SessionID pgtype.UUID
+	ProductID pgtype.UUID
 	Qty       int32
-	CreatedAt time.Time
+	CreatedAt pgtype.Timestamptz
 }
 
 type Coupon struct {
-	ID        uuid.UUID
+	ID        pgtype.UUID
 	Title     string
 	Code      string
 	Percent   int32
 	IsEnabled int32
 	DueDate   int64
-	CreatedAt time.Time
+	CreatedAt pgtype.Timestamptz
 }
 
 type Order struct {
-	ID         uuid.UUID
+	ID         pgtype.UUID
 	Name       string
 	Email      string
 	Tel        string
 	Address    string
 	Message    string
-	Products   json.RawMessage
+	Products   []byte
 	Total      int32
 	FinalTotal int32
 	IsPaid     bool
@@ -51,7 +48,7 @@ type Order struct {
 }
 
 type Product struct {
-	ID          uuid.UUID
+	ID          pgtype.UUID
 	Title       string
 	Category    string
 	OriginPrice int32
@@ -60,21 +57,21 @@ type Product struct {
 	Description string
 	Content     string
 	IsEnabled   int32
-	ImageUrl    json.RawMessage
-	Options     json.RawMessage
-	CreatedAt   time.Time
+	ImageUrl    []byte
+	Options     []byte
+	CreatedAt   pgtype.Timestamptz
 }
 
 type Session struct {
-	ID            uuid.UUID
+	ID            pgtype.UUID
 	CouponCode    string
 	CouponPercent int32
-	CreatedAt     time.Time
+	CreatedAt     pgtype.Timestamptz
 }
 
 type UploadedImage struct {
-	ID        uuid.UUID
+	ID        pgtype.UUID
 	Filename  string
 	Url       string
-	CreatedAt time.Time
+	CreatedAt pgtype.Timestamptz
 }

@@ -7,9 +7,8 @@ package sqlc
 
 import (
 	"context"
-	"encoding/json"
 
-	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const countOrders = `-- name: CountOrders :one
@@ -17,7 +16,7 @@ SELECT count(*) FROM orders
 `
 
 func (q *Queries) CountOrders(ctx context.Context) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countOrders)
+	row := q.db.QueryRow(ctx, countOrders)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -35,7 +34,7 @@ type CreateOrderParams struct {
 	Tel        string
 	Address    string
 	Message    string
-	Products   json.RawMessage
+	Products   []byte
 	Total      int32
 	FinalTotal int32
 	IsPaid     bool
@@ -43,7 +42,7 @@ type CreateOrderParams struct {
 }
 
 func (q *Queries) CreateOrder(ctx context.Context, arg CreateOrderParams) (Order, error) {
-	row := q.db.QueryRowContext(ctx, createOrder,
+	row := q.db.QueryRow(ctx, createOrder,
 		arg.Name,
 		arg.Email,
 		arg.Tel,
@@ -78,8 +77,8 @@ FROM orders
 WHERE id = $1
 `
 
-func (q *Queries) GetOrder(ctx context.Context, id uuid.UUID) (Order, error) {
-	row := q.db.QueryRowContext(ctx, getOrder, id)
+func (q *Queries) GetOrder(ctx context.Context, id pgtype.UUID) (Order, error) {
+	row := q.db.QueryRow(ctx, getOrder, id)
 	var i Order
 	err := row.Scan(
 		&i.ID,
@@ -110,7 +109,7 @@ type ListOrdersParams struct {
 }
 
 func (q *Queries) ListOrders(ctx context.Context, arg ListOrdersParams) ([]Order, error) {
-	rows, err := q.db.QueryContext(ctx, listOrders, arg.Limit, arg.Offset)
+	rows, err := q.db.Query(ctx, listOrders, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -135,9 +134,6 @@ func (q *Queries) ListOrders(ctx context.Context, arg ListOrdersParams) ([]Order
 		}
 		items = append(items, i)
 	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
@@ -152,12 +148,12 @@ RETURNING id, name, email, tel, address, message, products, total, final_total, 
 `
 
 type UpdateOrderPaidParams struct {
-	ID     uuid.UUID
+	ID     pgtype.UUID
 	IsPaid bool
 }
 
 func (q *Queries) UpdateOrderPaid(ctx context.Context, arg UpdateOrderPaidParams) (Order, error) {
-	row := q.db.QueryRowContext(ctx, updateOrderPaid, arg.ID, arg.IsPaid)
+	row := q.db.QueryRow(ctx, updateOrderPaid, arg.ID, arg.IsPaid)
 	var i Order
 	err := row.Scan(
 		&i.ID,

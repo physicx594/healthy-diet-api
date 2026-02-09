@@ -7,10 +7,8 @@ package sqlc
 
 import (
 	"context"
-	"encoding/json"
-	"time"
 
-	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const addCartItem = `-- name: AddCartItem :one
@@ -22,13 +20,13 @@ RETURNING id, session_id, product_id, qty, created_at
 `
 
 type AddCartItemParams struct {
-	SessionID uuid.UUID
-	ProductID uuid.UUID
+	SessionID pgtype.UUID
+	ProductID pgtype.UUID
 	Qty       int32
 }
 
 func (q *Queries) AddCartItem(ctx context.Context, arg AddCartItemParams) (CartItem, error) {
-	row := q.db.QueryRowContext(ctx, addCartItem, arg.SessionID, arg.ProductID, arg.Qty)
+	row := q.db.QueryRow(ctx, addCartItem, arg.SessionID, arg.ProductID, arg.Qty)
 	var i CartItem
 	err := row.Scan(
 		&i.ID,
@@ -44,8 +42,8 @@ const clearCart = `-- name: ClearCart :exec
 DELETE FROM cart_items WHERE session_id = $1
 `
 
-func (q *Queries) ClearCart(ctx context.Context, sessionID uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, clearCart, sessionID)
+func (q *Queries) ClearCart(ctx context.Context, sessionID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, clearCart, sessionID)
 	return err
 }
 
@@ -53,8 +51,8 @@ const deleteCartItem = `-- name: DeleteCartItem :exec
 DELETE FROM cart_items WHERE id = $1
 `
 
-func (q *Queries) DeleteCartItem(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, deleteCartItem, id)
+func (q *Queries) DeleteCartItem(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteCartItem, id)
 	return err
 }
 
@@ -64,8 +62,8 @@ FROM cart_items
 WHERE id = $1
 `
 
-func (q *Queries) GetCartItem(ctx context.Context, id uuid.UUID) (CartItem, error) {
-	row := q.db.QueryRowContext(ctx, getCartItem, id)
+func (q *Queries) GetCartItem(ctx context.Context, id pgtype.UUID) (CartItem, error) {
+	row := q.db.QueryRow(ctx, getCartItem, id)
 	var i CartItem
 	err := row.Scan(
 		&i.ID,
@@ -88,12 +86,12 @@ ORDER BY ci.created_at ASC
 `
 
 type ListCartItemsRow struct {
-	ID          uuid.UUID
-	SessionID   uuid.UUID
-	ProductID   uuid.UUID
+	ID          pgtype.UUID
+	SessionID   pgtype.UUID
+	ProductID   pgtype.UUID
 	Qty         int32
-	CreatedAt   time.Time
-	ProductID2  uuid.UUID
+	CreatedAt   pgtype.Timestamptz
+	ProductID2  pgtype.UUID
 	Title       string
 	Category    string
 	OriginPrice int32
@@ -102,12 +100,12 @@ type ListCartItemsRow struct {
 	Description string
 	Content     string
 	IsEnabled   int32
-	ImageUrl    json.RawMessage
-	Options     json.RawMessage
+	ImageUrl    []byte
+	Options     []byte
 }
 
-func (q *Queries) ListCartItems(ctx context.Context, sessionID uuid.UUID) ([]ListCartItemsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listCartItems, sessionID)
+func (q *Queries) ListCartItems(ctx context.Context, sessionID pgtype.UUID) ([]ListCartItemsRow, error) {
+	rows, err := q.db.Query(ctx, listCartItems, sessionID)
 	if err != nil {
 		return nil, err
 	}
@@ -137,9 +135,6 @@ func (q *Queries) ListCartItems(ctx context.Context, sessionID uuid.UUID) ([]Lis
 		}
 		items = append(items, i)
 	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
@@ -154,12 +149,12 @@ RETURNING id, session_id, product_id, qty, created_at
 `
 
 type UpdateCartItemQtyParams struct {
-	ID  uuid.UUID
+	ID  pgtype.UUID
 	Qty int32
 }
 
 func (q *Queries) UpdateCartItemQty(ctx context.Context, arg UpdateCartItemQtyParams) (CartItem, error) {
-	row := q.db.QueryRowContext(ctx, updateCartItemQty, arg.ID, arg.Qty)
+	row := q.db.QueryRow(ctx, updateCartItemQty, arg.ID, arg.Qty)
 	var i CartItem
 	err := row.Scan(
 		&i.ID,

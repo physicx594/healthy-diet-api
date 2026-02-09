@@ -8,7 +8,7 @@ package sqlc
 import (
 	"context"
 
-	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const createUploadedImage = `-- name: CreateUploadedImage :one
@@ -23,7 +23,7 @@ type CreateUploadedImageParams struct {
 }
 
 func (q *Queries) CreateUploadedImage(ctx context.Context, arg CreateUploadedImageParams) (UploadedImage, error) {
-	row := q.db.QueryRowContext(ctx, createUploadedImage, arg.Filename, arg.Url)
+	row := q.db.QueryRow(ctx, createUploadedImage, arg.Filename, arg.Url)
 	var i UploadedImage
 	err := row.Scan(
 		&i.ID,
@@ -38,8 +38,8 @@ const deleteUploadedImage = `-- name: DeleteUploadedImage :exec
 DELETE FROM uploaded_images WHERE id = $1
 `
 
-func (q *Queries) DeleteUploadedImage(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, deleteUploadedImage, id)
+func (q *Queries) DeleteUploadedImage(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteUploadedImage, id)
 	return err
 }
 
@@ -49,8 +49,8 @@ FROM uploaded_images
 WHERE id = $1
 `
 
-func (q *Queries) GetUploadedImage(ctx context.Context, id uuid.UUID) (UploadedImage, error) {
-	row := q.db.QueryRowContext(ctx, getUploadedImage, id)
+func (q *Queries) GetUploadedImage(ctx context.Context, id pgtype.UUID) (UploadedImage, error) {
+	row := q.db.QueryRow(ctx, getUploadedImage, id)
 	var i UploadedImage
 	err := row.Scan(
 		&i.ID,
@@ -68,7 +68,7 @@ ORDER BY created_at DESC
 `
 
 func (q *Queries) ListUploadedImages(ctx context.Context) ([]UploadedImage, error) {
-	rows, err := q.db.QueryContext(ctx, listUploadedImages)
+	rows, err := q.db.Query(ctx, listUploadedImages)
 	if err != nil {
 		return nil, err
 	}
@@ -85,9 +85,6 @@ func (q *Queries) ListUploadedImages(ctx context.Context) ([]UploadedImage, erro
 			return nil, err
 		}
 		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

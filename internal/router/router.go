@@ -1,0 +1,50 @@
+package router
+
+import (
+	"healthy-diet-api/internal/config"
+	"healthy-diet-api/internal/handler"
+	"healthy-diet-api/internal/middleware"
+	"healthy-diet-api/internal/service"
+
+	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+func Setup(pool *pgxpool.Pool, cfg *config.Config) *gin.Engine {
+	r := gin.Default()
+
+	// 全域中介層
+	r.Use(middleware.CORSMiddleware(cfg.CORSOrigin))
+	r.Use(middleware.LoggerMiddleware())
+
+	// 建立 service
+	authService := service.NewAuthService(cfg.JWTSecret)
+
+	// 建立 handler
+	authHandler := handler.NewAuthHandler(pool, authService)
+
+	// --- 公開路由 ---
+
+	// 管理員登入（不需要 token）
+	r.POST("/admin/signin", authHandler.SignIn)
+
+	// API 路由群組
+	api := r.Group("/api")
+
+	// 需要 session 的公開路由（購物車等）
+	api.Use(middleware.SessionMiddleware(pool))
+
+	// --- 需要認證的路由 ---
+
+	// token 檢查
+	api.POST("/user/check", middleware.AuthMiddleware(authService), authHandler.CheckUser)
+
+	// 管理員路由群組
+	admin := api.Group("/admin")
+	admin.Use(middleware.AuthMiddleware(authService))
+
+	// 靜態檔案（圖片上傳）
+	r.Static("/uploads", cfg.UploadDir)
+
+	return r
+}

@@ -21,7 +21,7 @@ type CreateAdminParams struct {
 }
 
 func (q *Queries) CreateAdmin(ctx context.Context, arg CreateAdminParams) (AdminUser, error) {
-	row := q.db.QueryRowContext(ctx, createAdmin, arg.Email, arg.PasswordHash)
+	row := q.db.QueryRow(ctx, createAdmin, arg.Email, arg.PasswordHash)
 	var i AdminUser
 	err := row.Scan(
 		&i.ID,
@@ -39,7 +39,7 @@ WHERE email = $1
 `
 
 func (q *Queries) GetAdminByEmail(ctx context.Context, email string) (AdminUser, error) {
-	row := q.db.QueryRowContext(ctx, getAdminByEmail, email)
+	row := q.db.QueryRow(ctx, getAdminByEmail, email)
 	var i AdminUser
 	err := row.Scan(
 		&i.ID,

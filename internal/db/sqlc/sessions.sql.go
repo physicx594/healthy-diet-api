@@ -8,7 +8,7 @@ package sqlc
 import (
 	"context"
 
-	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const clearSessionCoupon = `-- name: ClearSessionCoupon :exec
@@ -17,8 +17,8 @@ SET coupon_code = '', coupon_percent = 0
 WHERE id = $1
 `
 
-func (q *Queries) ClearSessionCoupon(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, clearSessionCoupon, id)
+func (q *Queries) ClearSessionCoupon(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, clearSessionCoupon, id)
 	return err
 }
 
@@ -28,7 +28,7 @@ RETURNING id, coupon_code, coupon_percent, created_at
 `
 
 func (q *Queries) CreateSession(ctx context.Context) (Session, error) {
-	row := q.db.QueryRowContext(ctx, createSession)
+	row := q.db.QueryRow(ctx, createSession)
 	var i Session
 	err := row.Scan(
 		&i.ID,
@@ -45,8 +45,8 @@ FROM sessions
 WHERE id = $1
 `
 
-func (q *Queries) GetSession(ctx context.Context, id uuid.UUID) (Session, error) {
-	row := q.db.QueryRowContext(ctx, getSession, id)
+func (q *Queries) GetSession(ctx context.Context, id pgtype.UUID) (Session, error) {
+	row := q.db.QueryRow(ctx, getSession, id)
 	var i Session
 	err := row.Scan(
 		&i.ID,
@@ -64,12 +64,12 @@ WHERE id = $1
 `
 
 type UpdateSessionCouponParams struct {
-	ID            uuid.UUID
+	ID            pgtype.UUID
 	CouponCode    string
 	CouponPercent int32
 }
 
 func (q *Queries) UpdateSessionCoupon(ctx context.Context, arg UpdateSessionCouponParams) error {
-	_, err := q.db.ExecContext(ctx, updateSessionCoupon, arg.ID, arg.CouponCode, arg.CouponPercent)
+	_, err := q.db.Exec(ctx, updateSessionCoupon, arg.ID, arg.CouponCode, arg.CouponPercent)
 	return err
 }

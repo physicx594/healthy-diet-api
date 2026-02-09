@@ -5,6 +5,7 @@ import (
 	"log"
 
 	"healthy-diet-api/internal/config"
+	"healthy-diet-api/internal/router"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -26,5 +27,12 @@ func main() {
 	}
 	log.Println("資料庫連線成功!")
 
-	log.Printf("伺服器將啟動在 port %s", cfg.Port)
+	// 設定路由
+	r := router.Setup(pool, cfg)
+
+	// 啟動伺服器
+	log.Printf("伺服器啟動在 http://localhost:%s", cfg.Port)
+	if err := r.Run(":" + cfg.Port); err != nil {
+		log.Fatalf("伺服器啟動失敗: %v", err)
+	}
 }

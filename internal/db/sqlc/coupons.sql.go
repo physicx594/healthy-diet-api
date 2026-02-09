@@ -8,7 +8,7 @@ package sqlc
 import (
 	"context"
 
-	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const countCoupons = `-- name: CountCoupons :one
@@ -16,7 +16,7 @@ SELECT count(*) FROM coupons
 `
 
 func (q *Queries) CountCoupons(ctx context.Context) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countCoupons)
+	row := q.db.QueryRow(ctx, countCoupons)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -37,7 +37,7 @@ type CreateCouponParams struct {
 }
 
 func (q *Queries) CreateCoupon(ctx context.Context, arg CreateCouponParams) (Coupon, error) {
-	row := q.db.QueryRowContext(ctx, createCoupon,
+	row := q.db.QueryRow(ctx, createCoupon,
 		arg.Title,
 		arg.Code,
 		arg.Percent,
@@ -61,8 +61,8 @@ const deleteCoupon = `-- name: DeleteCoupon :exec
 DELETE FROM coupons WHERE id = $1
 `
 
-func (q *Queries) DeleteCoupon(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, deleteCoupon, id)
+func (q *Queries) DeleteCoupon(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteCoupon, id)
 	return err
 }
 
@@ -72,8 +72,8 @@ FROM coupons
 WHERE id = $1
 `
 
-func (q *Queries) GetCoupon(ctx context.Context, id uuid.UUID) (Coupon, error) {
-	row := q.db.QueryRowContext(ctx, getCoupon, id)
+func (q *Queries) GetCoupon(ctx context.Context, id pgtype.UUID) (Coupon, error) {
+	row := q.db.QueryRow(ctx, getCoupon, id)
 	var i Coupon
 	err := row.Scan(
 		&i.ID,
@@ -94,7 +94,7 @@ WHERE code = $1
 `
 
 func (q *Queries) GetCouponByCode(ctx context.Context, code string) (Coupon, error) {
-	row := q.db.QueryRowContext(ctx, getCouponByCode, code)
+	row := q.db.QueryRow(ctx, getCouponByCode, code)
 	var i Coupon
 	err := row.Scan(
 		&i.ID,
@@ -121,7 +121,7 @@ type ListCouponsParams struct {
 }
 
 func (q *Queries) ListCoupons(ctx context.Context, arg ListCouponsParams) ([]Coupon, error) {
-	rows, err := q.db.QueryContext(ctx, listCoupons, arg.Limit, arg.Offset)
+	rows, err := q.db.Query(ctx, listCoupons, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -142,9 +142,6 @@ func (q *Queries) ListCoupons(ctx context.Context, arg ListCouponsParams) ([]Cou
 		}
 		items = append(items, i)
 	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
@@ -159,7 +156,7 @@ RETURNING id, title, code, percent, is_enabled, due_date, created_at
 `
 
 type UpdateCouponParams struct {
-	ID        uuid.UUID
+	ID        pgtype.UUID
 	Title     string
 	Code      string
 	Percent   int32
@@ -168,7 +165,7 @@ type UpdateCouponParams struct {
 }
 
 func (q *Queries) UpdateCoupon(ctx context.Context, arg UpdateCouponParams) (Coupon, error) {
-	row := q.db.QueryRowContext(ctx, updateCoupon,
+	row := q.db.QueryRow(ctx, updateCoupon,
 		arg.ID,
 		arg.Title,
 		arg.Code,

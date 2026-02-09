@@ -7,9 +7,8 @@ package sqlc
 
 import (
 	"context"
-	"encoding/json"
 
-	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const countAllProducts = `-- name: CountAllProducts :one
@@ -17,7 +16,7 @@ SELECT count(*) FROM products
 `
 
 func (q *Queries) CountAllProducts(ctx context.Context) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countAllProducts)
+	row := q.db.QueryRow(ctx, countAllProducts)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -28,7 +27,7 @@ SELECT count(*) FROM products WHERE is_enabled = 1
 `
 
 func (q *Queries) CountEnabledProducts(ctx context.Context) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countEnabledProducts)
+	row := q.db.QueryRow(ctx, countEnabledProducts)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -39,7 +38,7 @@ SELECT count(*) FROM products WHERE is_enabled = 1 AND category = $1
 `
 
 func (q *Queries) CountEnabledProductsByCategory(ctx context.Context, category string) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countEnabledProductsByCategory, category)
+	row := q.db.QueryRow(ctx, countEnabledProductsByCategory, category)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -60,12 +59,12 @@ type CreateProductParams struct {
 	Description string
 	Content     string
 	IsEnabled   int32
-	ImageUrl    json.RawMessage
-	Options     json.RawMessage
+	ImageUrl    []byte
+	Options     []byte
 }
 
 func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (Product, error) {
-	row := q.db.QueryRowContext(ctx, createProduct,
+	row := q.db.QueryRow(ctx, createProduct,
 		arg.Title,
 		arg.Category,
 		arg.OriginPrice,
@@ -99,8 +98,8 @@ const deleteProduct = `-- name: DeleteProduct :exec
 DELETE FROM products WHERE id = $1
 `
 
-func (q *Queries) DeleteProduct(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, deleteProduct, id)
+func (q *Queries) DeleteProduct(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteProduct, id)
 	return err
 }
 
@@ -111,8 +110,8 @@ FROM products
 WHERE id = $1
 `
 
-func (q *Queries) GetProduct(ctx context.Context, id uuid.UUID) (Product, error) {
-	row := q.db.QueryRowContext(ctx, getProduct, id)
+func (q *Queries) GetProduct(ctx context.Context, id pgtype.UUID) (Product, error) {
+	row := q.db.QueryRow(ctx, getProduct, id)
 	var i Product
 	err := row.Scan(
 		&i.ID,
@@ -145,7 +144,7 @@ type ListAdminProductsParams struct {
 }
 
 func (q *Queries) ListAdminProducts(ctx context.Context, arg ListAdminProductsParams) ([]Product, error) {
-	rows, err := q.db.QueryContext(ctx, listAdminProducts, arg.Limit, arg.Offset)
+	rows, err := q.db.Query(ctx, listAdminProducts, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -170,9 +169,6 @@ func (q *Queries) ListAdminProducts(ctx context.Context, arg ListAdminProductsPa
 			return nil, err
 		}
 		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -189,7 +185,7 @@ ORDER BY created_at DESC
 `
 
 func (q *Queries) ListAllProducts(ctx context.Context) ([]Product, error) {
-	rows, err := q.db.QueryContext(ctx, listAllProducts)
+	rows, err := q.db.Query(ctx, listAllProducts)
 	if err != nil {
 		return nil, err
 	}
@@ -214,9 +210,6 @@ func (q *Queries) ListAllProducts(ctx context.Context) ([]Product, error) {
 			return nil, err
 		}
 		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -239,7 +232,7 @@ type ListProductsParams struct {
 }
 
 func (q *Queries) ListProducts(ctx context.Context, arg ListProductsParams) ([]Product, error) {
-	rows, err := q.db.QueryContext(ctx, listProducts, arg.Limit, arg.Offset)
+	rows, err := q.db.Query(ctx, listProducts, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -264,9 +257,6 @@ func (q *Queries) ListProducts(ctx context.Context, arg ListProductsParams) ([]P
 			return nil, err
 		}
 		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -290,7 +280,7 @@ type ListProductsByCategoryParams struct {
 }
 
 func (q *Queries) ListProductsByCategory(ctx context.Context, arg ListProductsByCategoryParams) ([]Product, error) {
-	rows, err := q.db.QueryContext(ctx, listProductsByCategory, arg.Limit, arg.Offset, arg.Category)
+	rows, err := q.db.Query(ctx, listProductsByCategory, arg.Limit, arg.Offset, arg.Category)
 	if err != nil {
 		return nil, err
 	}
@@ -316,9 +306,6 @@ func (q *Queries) ListProductsByCategory(ctx context.Context, arg ListProductsBy
 		}
 		items = append(items, i)
 	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
@@ -334,7 +321,7 @@ RETURNING id, title, category, origin_price, price, unit, description, content, 
 `
 
 type UpdateProductParams struct {
-	ID          uuid.UUID
+	ID          pgtype.UUID
 	Title       string
 	Category    string
 	OriginPrice int32
@@ -343,12 +330,12 @@ type UpdateProductParams struct {
 	Description string
 	Content     string
 	IsEnabled   int32
-	ImageUrl    json.RawMessage
-	Options     json.RawMessage
+	ImageUrl    []byte
+	Options     []byte
 }
 
 func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (Product, error) {
-	row := q.db.QueryRowContext(ctx, updateProduct,
+	row := q.db.QueryRow(ctx, updateProduct,
 		arg.ID,
 		arg.Title,
 		arg.Category,
