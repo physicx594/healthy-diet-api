@@ -25,6 +25,7 @@ func Setup(pool *pgxpool.Pool, cfg *config.Config) *gin.Engine {
 	productHandler := handler.NewProductHandler(pool)
 	cartHandler := handler.NewCartHandler(pool)
 	couponHandler := handler.NewCouponHandler(pool)
+	orderHandler := handler.NewOrderHandler(pool)
 
 	// --- 公開路由 ---
 
@@ -52,6 +53,11 @@ func Setup(pool *pgxpool.Pool, cfg *config.Config) *gin.Engine {
 	// 優惠券路由（公開）
 	api.POST("/coupon", couponHandler.ApplyCoupon)
 
+	// 訂單路由（公開）
+	api.POST("/order", orderHandler.CreateOrder)
+	api.GET("/order/:id", orderHandler.GetOrder)
+	api.POST("/pay/:id", orderHandler.PayOrder)
+
 	// --- 需要認證的路由 ---
 
 	// token 檢查
@@ -72,6 +78,10 @@ func Setup(pool *pgxpool.Pool, cfg *config.Config) *gin.Engine {
 	admin.POST("/coupon", couponHandler.AdminCreateCoupon)
 	admin.PUT("/coupon/:id", couponHandler.AdminUpdateCoupon)
 	admin.DELETE("/coupon/:id", couponHandler.AdminDeleteCoupon)
+
+	// 後台訂單管理
+	admin.GET("/orders", orderHandler.AdminListOrders)
+	admin.PUT("/order/:id", orderHandler.AdminUpdateOrder)
 
 	// 靜態檔案（圖片上傳）
 	r.Static("/uploads", cfg.UploadDir)
