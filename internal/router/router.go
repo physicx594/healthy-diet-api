@@ -26,6 +26,7 @@ func Setup(pool *pgxpool.Pool, cfg *config.Config) *gin.Engine {
 	cartHandler := handler.NewCartHandler(pool)
 	couponHandler := handler.NewCouponHandler(pool)
 	orderHandler := handler.NewOrderHandler(pool)
+	uploadHandler := handler.NewUploadHandler(pool, cfg.UploadDir)
 
 	// --- 公開路由 ---
 
@@ -82,6 +83,11 @@ func Setup(pool *pgxpool.Pool, cfg *config.Config) *gin.Engine {
 	// 後台訂單管理
 	admin.GET("/orders", orderHandler.AdminListOrders)
 	admin.PUT("/order/:id", orderHandler.AdminUpdateOrder)
+
+	// 後台圖片上傳管理
+	admin.POST("/upload", uploadHandler.UploadImage)
+	admin.GET("/upload", uploadHandler.ListImages)
+	admin.DELETE("/upload/:id", uploadHandler.DeleteImage)
 
 	// 靜態檔案（圖片上傳）
 	r.Static("/uploads", cfg.UploadDir)
