@@ -23,6 +23,7 @@ func Setup(pool *pgxpool.Pool, cfg *config.Config) *gin.Engine {
 	// 建立 handler
 	authHandler := handler.NewAuthHandler(pool, authService)
 	productHandler := handler.NewProductHandler(pool)
+	cartHandler := handler.NewCartHandler(pool)
 
 	// --- 公開路由 ---
 
@@ -39,6 +40,13 @@ func Setup(pool *pgxpool.Pool, cfg *config.Config) *gin.Engine {
 	api.GET("/products", productHandler.ListProducts)
 	api.GET("/products/all", productHandler.ListAllProducts)
 	api.GET("/product/:id", productHandler.GetProduct)
+
+	// 購物車路由（公開，用 session 識別）
+	api.GET("/cart", cartHandler.GetCart)
+	api.POST("/cart", cartHandler.AddToCart)
+	api.PUT("/cart/:id", cartHandler.UpdateCartItem)
+	api.DELETE("/cart/:id", cartHandler.DeleteCartItem)
+	api.DELETE("/carts", cartHandler.ClearCart)
 
 	// --- 需要認證的路由 ---
 
