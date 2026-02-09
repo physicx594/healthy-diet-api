@@ -22,6 +22,7 @@ func Setup(pool *pgxpool.Pool, cfg *config.Config) *gin.Engine {
 
 	// 建立 handler
 	authHandler := handler.NewAuthHandler(pool, authService)
+	productHandler := handler.NewProductHandler(pool)
 
 	// --- 公開路由 ---
 
@@ -34,6 +35,11 @@ func Setup(pool *pgxpool.Pool, cfg *config.Config) *gin.Engine {
 	// 需要 session 的公開路由（購物車等）
 	api.Use(middleware.SessionMiddleware(pool))
 
+	// 前台商品路由（公開，不需要認證）
+	api.GET("/products", productHandler.ListProducts)
+	api.GET("/products/all", productHandler.ListAllProducts)
+	api.GET("/product/:id", productHandler.GetProduct)
+
 	// --- 需要認證的路由 ---
 
 	// token 檢查
@@ -42,6 +48,12 @@ func Setup(pool *pgxpool.Pool, cfg *config.Config) *gin.Engine {
 	// 管理員路由群組
 	admin := api.Group("/admin")
 	admin.Use(middleware.AuthMiddleware(authService))
+
+	// 後台商品管理
+	admin.GET("/products", productHandler.AdminListProducts)
+	admin.POST("/product", productHandler.AdminCreateProduct)
+	admin.PUT("/product/:id", productHandler.AdminUpdateProduct)
+	admin.DELETE("/product/:id", productHandler.AdminDeleteProduct)
 
 	// 靜態檔案（圖片上傳）
 	r.Static("/uploads", cfg.UploadDir)
