@@ -1,0 +1,7 @@
+DROP TABLE IF EXISTS uploaded_images;
+DROP TABLE IF EXISTS orders;
+DROP TABLE IF EXISTS coupons;
+DROP TABLE IF EXISTS cart_items;
+DROP TABLE IF EXISTS sessions;
+DROP TABLE IF EXISTS products;
+DROP TABLE IF EXISTS admin_users;
