@@ -1,0 +1,125 @@
+package main
+
+import (
+	"database/sql"
+	"fmt"
+	"log"
+
+	_ "github.com/lib/pq"
+)
+
+const connStr = "host=localhost port=5432 user=postgres password= dbname=go_exercise sslmode=disable"
+
+type Todo struct {
+	ID        int
+	Title     string
+	Completed bool
+}
+
+func initDB(db *sql.DB) error {
+	query := `
+	CREATE TABLE IF NOT EXISTS todos (
+		id SERIAL PRIMARY KEY,
+		title TEXT NOT NULL,
+		completed BOOLEAN DEFAULT FALSE
+	)`
+	_, err := db.Exec(query)
+	return err
+}
+
+func insertTodo(db *sql.DB, title string) (Todo, error) {
+	todo := Todo{Title: title, Completed: false}
+	err := db.QueryRow(
+		"INSERT INTO todos (title, completed) VALUES ($1, $2) RETURNING id",
+		title, false,
+	).Scan(&todo.ID)
+	return todo, err
+}
+
+func getAllTodos(db *sql.DB) ([]Todo, error) {
+	rows, err := db.Query("SELECT id, title, completed FROM todos ORDER BY id")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var todos []Todo
+	for rows.Next() {
+		var t Todo
+		if err := rows.Scan(&t.ID, &t.Title, &t.Completed); err != nil {
+			return nil, err
+		}
+		todos = append(todos, t)
+	}
+	return todos, rows.Err()
+}
+
+func updateTodo(db *sql.DB, id int, title string, completed bool) error {
+	result, err := db.Exec(
+		"UPDATE todos SET title = $1, completed = $2 WHERE id = $3",
+		title, completed, id,
+	)
+	if err != nil {
+		return err
+	}
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rows == 0 {
+		return fmt.Errorf("找不到 ID %d 的 todo", id)
+	}
+	return nil
+}
+
+func deleteTodo(db *sql.DB, id int) error {
+	result, err := db.Exec("DELETE FROM todos WHERE id = $1", id)
+	if err != nil {
+		return err
+	}
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rows == 0 {
+		return fmt.Errorf("找不到 ID %d 的 todo", id)
+	}
+	return nil
+}
+
+func main() {
+	db, err := sql.Open("postgres", connStr)
+	if err != nil {
+		log.Fatal("連線失敗:", err)
+	}
+	defer db.Close()
+
+	if err := db.Ping(); err != nil {
+		log.Fatal("Ping 失敗:", err)
+	}
+	fmt.Println("成功連線到 PostgreSQL!")
+
+	if err := initDB(db); err != nil {
+		log.Fatal("建立 table 失敗:", err)
+	}
+
+	todo1, _ := insertTodo(db, "學 Go")
+	todo2, _ := insertTodo(db, "學 PostgreSQL")
+	fmt.Printf("新增: %+v\n", todo1)
+	fmt.Printf("新增: %+v\n", todo2)
+
+	todos, _ := getAllTodos(db)
+	fmt.Println("所有 Todos:")
+	for _, t := range todos {
+		fmt.Printf("  %+v\n", t)
+	}
+
+	updateTodo(db, todo1.ID, "學 Go（進行中）", false)
+	deleteTodo(db, todo2.ID)
+
+	todos, _ = getAllTodos(db)
+	fmt.Println("更新後:")
+	for _, t := range todos {
+		fmt.Printf("  %+v\n", t)
+	}
+}

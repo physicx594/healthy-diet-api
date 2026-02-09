@@ -1,0 +1,79 @@
+package main
+
+import "fmt"
+
+// User 結構體
+type User struct {
+	ID    int
+	Name  string
+	Email string
+	Age   int
+}
+
+// Greet 是 User 的方法
+func (u User) Greet() string {
+	return "你好，我是 " + u.Name
+}
+
+// createUser 建立一個新的 User
+var nextID = 1
+
+func createUser(name string, email string, age int) User {
+	u := User{
+		ID:    nextID,
+		Name:  name,
+		Email: email,
+		Age:   age,
+	}
+	nextID++
+	return u
+}
+
+// findUserByName 從 slice 中找出指定名稱的 User
+func findUserByName(users []User, name string) (User, error) {
+	for _, u := range users {
+		if u.Name == name {
+			return u, nil
+		}
+	}
+	return User{}, fmt.Errorf("找不到使用者: %s", name)
+}
+
+// groupByAge 按年齡分組
+func groupByAge(users []User) map[int][]User {
+	groups := make(map[int][]User)
+	for _, u := range users {
+		groups[u.Age] = append(groups[u.Age], u)
+	}
+	return groups
+}
+
+func main() {
+	u1 := createUser("小明", "ming@example.com", 25)
+	u2 := createUser("小華", "hua@example.com", 30)
+	u3 := createUser("小美", "mei@example.com", 25)
+
+	fmt.Println(u1.Greet())
+
+	users := []User{u1, u2, u3}
+	found, err := findUserByName(users, "小華")
+	if err != nil {
+		fmt.Println("錯誤:", err)
+	} else {
+		fmt.Printf("找到: %+v\n", found)
+	}
+
+	_, err = findUserByName(users, "小龍")
+	if err != nil {
+		fmt.Println("預期錯誤:", err)
+	}
+
+	groups := groupByAge(users)
+	for age, group := range groups {
+		fmt.Printf("年齡 %d: ", age)
+		for _, u := range group {
+			fmt.Printf("%s ", u.Name)
+		}
+		fmt.Println()
+	}
+}
